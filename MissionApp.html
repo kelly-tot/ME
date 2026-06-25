@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M&E Mission · Build the Evaluation</title>
+<style>
+  :root {
+    --teal: #2ECC9B;
+    --navy: #0d2c40;
+    --blue: #1f6fb2;
+    --amber: #e09a1f;
+    --rose: #c33;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --line: #e0e6ec;
+    --text: #1a1a1a;
+    --muted: #666;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: "Segoe UI", "Calibri", system-ui, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, textarea, select { font-family: inherit; font-size: 16px; }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 60%, var(--teal) 100%);
+    color: #fff;
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .head-row { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.3px; }
+  .brand small { display: block; font-size: 12px; font-weight: 500; opacity: 0.85; letter-spacing: 1px; text-transform: uppercase; }
+
+  .mode-switch { display: inline-flex; background: rgba(255,255,255,0.15); border-radius: 999px; padding: 4px; }
+  .mode-switch button {
+    background: transparent;
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .mode-switch button.active { background: #fff; color: var(--navy); }
+
+  main { max-width: 1100px; margin: 24px auto 80px; padding: 0 20px; }
+
+  /* Card primitives */
+  .panel {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .panel h2 { font-size: 22px; color: var(--navy); margin-bottom: 12px; }
+  .panel h3 { font-size: 18px; color: var(--blue); margin: 16px 0 8px; }
+  .panel p, .panel li { font-size: 16px; color: var(--text); }
+  .panel .muted { color: var(--muted); font-size: 14px; }
+
+  /* Setup row */
+  .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .setup-grid label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .setup-grid input, .setup-grid select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .setup-grid input:focus, .setup-grid select:focus { outline: none; border-color: var(--teal); }
+
+  /* Scenario card */
+  .scenario {
+    border-left: 6px solid var(--teal);
+    background: #f4fbf8;
+    padding: 18px 22px;
+    border-radius: 8px;
+    margin-top: 14px;
+  }
+  .scenario.B { border-left-color: var(--blue); background: #eef4fb; }
+  .scenario.C { border-left-color: var(--navy); background: #f7f9fb; }
+  .scenario.D { border-left-color: var(--amber); background: #fdf6e9; }
+  .scenario h3 { color: var(--navy); margin-bottom: 6px; }
+  .scenario .objective { margin-top: 8px; font-style: italic; color: var(--muted); }
+
+  /* Tabs for rounds */
+  .tabs { display: flex; gap: 8px; margin: 20px 0 0; flex-wrap: wrap; }
+  .tabs button {
+    flex: 1;
+    min-width: 130px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 2px solid var(--line);
+    color: var(--navy);
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    border-bottom: none;
+    transition: all 0.15s;
+  }
+  .tabs button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .tab-body {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-top: 4px solid var(--teal);
+    border-radius: 0 12px 12px 12px;
+    padding: 22px;
+  }
+  .tabs button[data-round="R2"].active { background: var(--blue); border-color: var(--blue); }
+  .tabs button[data-round="R3"].active { background: var(--amber); border-color: var(--amber); }
+
+  .round-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .round-meta h2 { font-size: 20px; color: var(--navy); }
+
+  .timer {
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+    min-width: 130px;
+    text-align: center;
+  }
+  .timer.warn { background: var(--amber); }
+  .timer.done { background: var(--rose); }
+
+  .btn {
+    background: var(--teal);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+  .btn:hover { filter: brightness(0.92); }
+  .btn.ghost { background: #fff; color: var(--navy); border: 2px solid var(--line); }
+  .btn.warn { background: var(--amber); }
+  .btn.danger { background: var(--rose); }
+  .btn.big { padding: 14px 22px; font-size: 16px; }
+
+  .brief {
+    background: #f7f9fb;
+    border-left: 4px solid var(--navy);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 15px;
+  }
+  .brief strong { color: var(--navy); }
+  .brief ul { padding-left: 22px; margin-top: 6px; }
+
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    resize: vertical;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 70px;
+  }
+  textarea:focus { outline: none; border-color: var(--teal); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+
+  .field-row { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: start; }
+
+  .action-row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* Facilitator */
+  .fac-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .big-timer {
+    font-size: 96px;
+    font-weight: 900;
+    text-align: center;
+    padding: 20px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 4px;
+  }
+  .big-timer.warn { background: var(--amber); }
+  .big-timer.done { background: var(--rose); animation: pulse 0.8s infinite; }
+  @keyframes pulse { 50% { opacity: 0.6; } }
+
+  .timer-controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .leaderboard table { width: 100%; border-collapse: collapse; }
+  .leaderboard th, .leaderboard td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: center; font-size: 14px; }
+  .leaderboard th { background: var(--navy); color: #fff; }
+  .leaderboard td:first-child { text-align: left; font-weight: 600; }
+  .leaderboard input[type="number"] {
+    width: 56px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .leaderboard td.total { font-weight: 800; color: var(--navy); font-size: 16px; }
+
+  .help-link {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+  }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 200; }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff;
+    max-width: 640px;
+    width: 100%;
+    border-radius: 12px;
+    padding: 28px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 { color: var(--navy); margin-bottom: 14px; }
+  .modal h3 { color: var(--blue); margin: 16px 0 8px; }
+  .modal p, .modal li { font-size: 15px; margin-bottom: 6px; }
+  .modal ol, .modal ul { padding-left: 22px; }
+  .modal code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .close-x { float: right; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); }
+
+  /* Mobile */
+  @media (max-width: 720px) {
+    main { padding: 0 14px; }
+    .panel { padding: 18px; }
+    .setup-grid { grid-template-columns: 1fr; }
+    .fac-grid { grid-template-columns: 1fr; }
+    .field-row { grid-template-columns: 1fr; }
+    .tabs button { font-size: 13px; min-width: 100px; padding: 10px; }
+    .tab-body { padding: 16px; }
+    .big-timer { font-size: 64px; }
+    .head-row { flex-direction: column; align-items: flex-start; }
+    .brand { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <div class="brand">M&amp;E Mission <small>Build the Evaluation · Hybrid Workshop</small></div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap;">
+      <div class="mode-switch" role="tablist">
+        <button id="modeTeam" class="active" onclick="setMode('team')">Team</button>
+        <button id="modeFac" onclick="setMode('fac')">Facilitator</button>
+      </div>
+      <a class="help-link" onclick="openModal('hostModal')">How to host</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ TEAM VIEW ============ -->
+<div id="teamView">
+
+  <div class="panel">
+    <h2>Step 1 · Set up your team</h2>
+    <div class="setup-grid">
+      <div>
+        <label>Team name</label>
+        <input id="teamName" type="text" placeholder="e.g. Team Atlas" oninput="saveState()">
+      </div>
+      <div>
+        <label>Your scenario</label>
+        <select id="scenarioPick" onchange="renderScenario(); saveState();">
+          <option value="">Choose a scenario…</option>
+          <option value="A">A · Farmers · Stockholm Convention</option>
+          <option value="B">B · Customs Officers · Basel + Rotterdam</option>
+          <option value="C">C · Government Workers · Minamata</option>
+          <option value="D">D · Community Members · Basel</option>
+        </select>
+      </div>
+    </div>
+    <div id="scenarioBox"></div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button data-round="R1" class="active" onclick="showRound('R1')">R1 · Baseline</button>
+      <button data-round="R2" onclick="showRound('R2')">R2 · Formative</button>
+      <button data-round="R3" onclick="showRound('R3')">R3 · Transfer</button>
+    </div>
+
+    <!-- ROUND 1 -->
+    <div id="R1" class="tab-body">
+      <div class="round-meta">
+        <h2>Round 1 · Baseline Pre-Check (8 min)</h2>
+        <div class="timer" id="t-R1">08:00</div>
+      </div>
+      <div class="brief">
+        <strong>Design 3 pre-check questions</strong> for your scenario's audience.
+        <ul>
+          <li>Each answerable in writing in &lt; 30 sec</li>
+          <li>Together they must produce a <strong>measurable score</strong> (numbers, T/F, count of correct items)</li>
+          <li>Aligned with your scenario's training objective</li>
+        </ul>
+      </div>
+      <div class="field"><label>Question 1</label><textarea id="r1q1" oninput="saveState()" placeholder="e.g. Tick chemicals you currently use on your crops…"></textarea></div>
+      <div class="field"><label>Question 2</label><textarea id="r1q2" oninput="saveState()"></textarea></div>
+      <div class="field"><label>Question 3</label><textarea id="r1q3" oninput="saveState()"></textarea></div>
+      <div class="action-row">
+        <button class="btn" onclick="startTimer('R1', 8*60)">Start timer</button>
+        <button class="btn ghost" onclick="resetTimer('R1', 8*60)">Reset</button>
+        <button class="btn warn" onclick="copyRound('R1')">📋 Copy Round 1 for chat</button>
+      </div>
+    </div>
+
+    <!-- ROUND 2 -->
+    <div id="R2" class="tab-body" style="display:none;">
+      <div class="round-meta">
+        <h2>Round 2 · Formative In-Session Check (12 min)</h2>
+        <div class="timer" id="t-R2">12:00</div>
+      </div>
+      <div class="brief">
+        <strong>Design ONE in-session check.</strong>
+        <ul>
+          <li>Produces a <strong>visible signal</strong> (stand/sit, hands, cards, count)</li>
+          <li>Takes &lt; 90 sec to deliver</li>
+          <li>Tests judgement, not just recall</li>
+          <li>❌ "Any questions?" is banned</li>
+        </ul>
+      </div>
+      <div class="field"><label>Prompt the facilitator will say</label><textarea id="r2prompt" oninput="saveState()" placeholder="e.g. 'I'll hold up 5 pesticide labels. Stand up if it's banned under Stockholm…'"></textarea></div>
+      <div class="field"><label>The visible signal you'll watch for</label><textarea id="r2signal" oninput="saveState()" placeholder="e.g. Who stood up — which faces hesitate, who looked around before standing"></textarea></div>
+      <div class="field"><label>Why this is audience-appropriate (1 sentence)</label><textarea id="r2fit" oninput="saveState()"></textarea></div>
+      <div class="action-row">
+        <button class="btn" onclick="startTimer('R2', 12*60)">Start timer</button>
+        <button class="btn ghost" onclick="resetTimer('R2', 12*60)">Reset</button>
+        <button class="btn warn" onclick="copyRound('R2')">📋 Copy Round 2 for chat</button>
+      </div>
+    </div>
+
+    <!-- ROUND 3 -->
+    <div id="R3" class="tab-body" style="display:none;">
+      <div class="round-meta">
+        <h2>Round 3 · Transfer (AMO + Indicator, 10 min)</h2>
+        <div class="timer" id="t-R3">10:00</div>
+      </div>
+      <div class="brief">
+        Use <strong>AMO theory</strong> to name (a) one realistic transfer barrier and (b) one 30/60/90-day indicator. Indicator must be <strong>observable</strong> — not "they understood".
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Which AMO factor blocks transfer?</label>
+          <select id="r3amo" onchange="saveState()" style="width:100%; padding:12px 14px; border:2px solid var(--line); border-radius:8px;">
+            <option value="">Choose…</option>
+            <option>Ability — they lack skill or knowledge</option>
+            <option>Motivation — they don't want to change</option>
+            <option>Opportunity — environment blocks them</option>
+          </select>
+        </div>
+        <div>
+          <label>Describe the barrier (1–2 sentences)</label>
+          <textarea id="r3barrier" oninput="saveState()" placeholder="e.g. The banned product is the only affordable option at the village agro-shop."></textarea>
+        </div>
+      </div>
+      <div class="field"><label>30 / 60 / 90-day indicator you would track</label><textarea id="r3indicator" oninput="saveState()" placeholder="e.g. WhatsApp photo of farmer's shelf at 60 days; % showing only non-POP alternatives."></textarea></div>
+      <div class="action-row">
+        <button class="btn" onclick="startTimer('R3', 10*60)">Start timer</button>
+        <button class="btn ghost" onclick="resetTimer('R3', 10*60)">Reset</button>
+        <button class="btn warn" onclick="copyRound('R3')">📋 Copy Round 3 for chat</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="text-align:center;">
+    <h2>Ready to submit everything?</h2>
+    <p class="muted">Bundles all three rounds into one message — paste into the workshop chat.</p>
+    <div style="margin-top: 14px;">
+      <button class="btn big" onclick="copyAll()">📋 Copy ALL rounds for chat</button>
+      <button class="btn ghost" onclick="if(confirm('Clear all work for this team?')) clearAll()" style="margin-left:8px;">Clear my work</button>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ============ FACILITATOR VIEW ============ -->
+<div id="facView" style="display:none;">
+
+  <div class="panel">
+    <h2>Round Timer (display this on screen-share)</h2>
+    <div id="bigTimer" class="big-timer">00:00</div>
+    <div class="timer-controls">
+      <button class="btn" onclick="facTimer(8*60)">▶ Round 1 · 8 min</button>
+      <button class="btn" onclick="facTimer(12*60)" style="background:var(--blue)">▶ Round 2 · 12 min</button>
+      <button class="btn" onclick="facTimer(10*60)" style="background:var(--amber)">▶ Round 3 · 10 min</button>
+      <button class="btn ghost" onclick="pauseFacTimer()">⏸ Pause</button>
+      <button class="btn danger" onclick="resetFacTimer()">Reset</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Live Leaderboard</h2>
+    <p class="muted">Score 1–5 per round. Total updates automatically.</p>
+    <div class="leaderboard" style="margin-top:14px; overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Team</th><th>Scenario</th><th>R1<br><small>Baseline</small></th><th>R2<br><small>Formative</small></th><th>R3<br><small>Transfer</small></th><th>Total<br><small>/ 15</small></th></tr>
+        </thead>
+        <tbody id="leaderBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn ghost" onclick="addTeamRow()">+ Add team row</button>
+      <button class="btn ghost" onclick="if(confirm('Reset all scores?')) resetLeader()">Reset scores</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Scenario Quick Reference</h2>
+    <div class="scenario"><h3>A · Farmers · Stockholm</h3><p>25 small-scale farmers · 2 h community hall · mixed literacy. <em>Objective:</em> identify 3 banned POPs and explain why not to use them.</p></div>
+    <div class="scenario B"><h3>B · Customs · Basel + Rotterdam</h3><p>20 customs officers · half-day · conference room. <em>Objective:</em> flag a suspect shipment + locate Annex + apply documentary check.</p></div>
+    <div class="scenario C"><h3>C · Gov't · Minamata</h3><p>15 ministry staff (Health, Env, Trade) · 1 day. <em>Objective:</em> draft one NAP section + identify data source per indicator.</p></div>
+    <div class="scenario D"><h3>D · Community · Basel</h3><p>40 residents near e-waste site · 90 min · under a tent. <em>Objective:</em> name 3 dangerous items not to burn + one safe drop-off.</p></div>
+  </div>
+
+</div>
+
+</main>
+
+
+<!-- ============ HOST INSTRUCTIONS MODAL ============ -->
+<div class="modal-bg" id="hostModal" onclick="if(event.target===this) closeModal('hostModal')">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('hostModal')">×</button>
+    <h2>How to host this app</h2>
+    <p class="muted">This is a single static HTML file — no backend, no database, no accounts.</p>
+
+    <h3>Option 1 · GitHub Pages (free, public link)</h3>
+    <ol>
+      <li>Create a free <a href="https://github.com" target="_blank">github.com</a> account if you don't have one</li>
+      <li>Create a new <strong>public</strong> repository, e.g. <code>mea-mission</code></li>
+      <li>Upload <code>MissionApp.html</code> and rename it to <code>index.html</code></li>
+      <li>Go to <strong>Settings → Pages</strong>, set Source to <code>main</code> / root, Save</li>
+      <li>Your link will be <code>https://&lt;username&gt;.github.io/mea-mission/</code> within ~1 minute</li>
+    </ol>
+
+    <h3>Option 2 · Netlify Drop (literally drag &amp; drop)</h3>
+    <ol>
+      <li>Rename <code>MissionApp.html</code> to <code>index.html</code></li>
+      <li>Put it inside a folder (any name)</li>
+      <li>Go to <a href="https://app.netlify.com/drop" target="_blank">app.netlify.com/drop</a></li>
+      <li>Drag the folder onto the page. You get a public URL immediately.</li>
+    </ol>
+
+    <h3>Option 3 · OneDrive share (no hosting)</h3>
+    <p>Just share <code>MissionApp.html</code> from OneDrive. Recipients download &amp; double-click — works offline.</p>
+
+    <h3>Running the session</h3>
+    <ul>
+      <li>Send participants the link. Each team opens it on one device, fills <strong>Team name</strong> + picks a scenario.</li>
+      <li>You open the same link on your screen → toggle to <strong>Facilitator</strong> mode. Screen-share that.</li>
+      <li>End of each round, teams click <strong>📋 Copy</strong> and paste into the meeting chat.</li>
+      <li>You score them in the live leaderboard.</li>
+      <li>All team work is saved in their own browser (localStorage) — refresh-safe.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =================== STATE & PERSISTENCE =================== */
+const LS_KEY = 'mea-mission-state-v1';
+const fields = ['teamName','scenarioPick','r1q1','r1q2','r1q3','r2prompt','r2signal','r2fit','r3amo','r3barrier','r3indicator'];
+
+function saveState() {
+  const s = {};
+  fields.forEach(id => { s[id] = document.getElementById(id).value; });
+  localStorage.setItem(LS_KEY, JSON.stringify(s));
+}
+function loadState() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return;
+  try {
+    const s = JSON.parse(raw);
+    fields.forEach(id => { if (s[id] !== undefined) document.getElementById(id).value = s[id]; });
+    renderScenario();
+  } catch(e) {}
+}
+function clearAll() {
+  localStorage.removeItem(LS_KEY);
+  fields.forEach(id => { document.getElementById(id).value = ''; });
+  renderScenario();
+  toast('Cleared.');
+}
+
+/* =================== SCENARIOS =================== */
+const scenarios = {
+  A: { cls:'A', title:'Scenario A · Farmers · Stockholm Convention',
+       body:'25 small-scale farmers · 2-hour session in a community hall · mixed literacy. Most attendees use pesticides regularly.',
+       obj:'Farmers can identify three banned POPs by name/picture and explain why they should not be used.' },
+  B: { cls:'B', title:'Scenario B · Customs Officers · Basel + Rotterdam',
+       body:'20 customs officers · half-day (4 hour) session in a conference room.',
+       obj:'Officers can flag a suspect shipment, locate the relevant Annex, and apply the correct documentary check.' },
+  C: { cls:'C', title:'Scenario C · Government Workers · Minamata Convention',
+       body:'15 ministry staff from Health, Environment, and Trade · 1-day workshop.',
+       obj:'Officers can draft one section of their National Action Plan and identify the data source for each indicator.' },
+  D: { cls:'D', title:'Scenario D · Community Members · Basel Convention',
+       body:'40 residents near an informal e-waste site · 90-minute session under a tent · no technical background.',
+       obj:'Residents can name three dangerous items not to burn, and know one place to take them instead.' }
+};
+function renderScenario() {
+  const v = document.getElementById('scenarioPick').value;
+  const box = document.getElementById('scenarioBox');
+  if (!v) { box.innerHTML = ''; return; }
+  const s = scenarios[v];
+  box.innerHTML = `<div class="scenario ${s.cls}"><h3>${s.title}</h3><p>${s.body}</p><p class="objective">Objective: ${s.obj}</p></div>`;
+}
+
+/* =================== TABS =================== */
+function showRound(r) {
+  ['R1','R2','R3'].forEach(x => {
+    document.getElementById(x).style.display = (x===r)?'block':'none';
+    const btn = document.querySelector(`.tabs button[data-round="${x}"]`);
+    if (btn) btn.classList.toggle('active', x===r);
+  });
+}
+
+/* =================== TIMERS (team) =================== */
+const timers = {}; // {R1: {remaining, intervalId}}
+function startTimer(round, defaultSec) {
+  if (!timers[round]) timers[round] = { remaining: defaultSec, intervalId: null };
+  const t = timers[round];
+  if (t.intervalId) return; // already running
+  t.intervalId = setInterval(() => {
+    t.remaining--;
+    renderTimer(round);
+    if (t.remaining <= 0) {
+      clearInterval(t.intervalId); t.intervalId = null;
+      beep(); toast('Round ' + round.slice(1) + ' time is up.');
+    }
+  }, 1000);
+  renderTimer(round);
+}
+function resetTimer(round, sec) {
+  if (timers[round] && timers[round].intervalId) clearInterval(timers[round].intervalId);
+  timers[round] = { remaining: sec, intervalId: null };
+  renderTimer(round);
+}
+function renderTimer(round) {
+  const el = document.getElementById('t-'+round);
+  if (!el) return;
+  const r = timers[round].remaining;
+  const m = Math.floor(Math.max(r,0)/60), s = Math.max(r,0)%60;
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.classList.toggle('warn', r <= 60 && r > 0);
+  el.classList.toggle('done', r <= 0);
+}
+
+/* =================== TIMER (facilitator big) =================== */
+let facT = { remaining: 0, intervalId: null };
+function facTimer(sec) {
+  if (facT.intervalId) clearInterval(facT.intervalId);
+  facT.remaining = sec;
+  renderFacTimer();
+  facT.intervalId = setInterval(() => {
+    facT.remaining--;
+    renderFacTimer();
+    if (facT.remaining <= 0) {
+      clearInterval(facT.intervalId); facT.intervalId = null;
+      beep();
+    }
+  }, 1000);
+}
+function pauseFacTimer() {
+  if (facT.intervalId) { clearInterval(facT.intervalId); facT.intervalId = null; }
+  else if (facT.remaining > 0) facTimer(facT.remaining);
+}
+function resetFacTimer() {
+  if (facT.intervalId) clearInterval(facT.intervalId);
+  facT = { remaining: 0, intervalId: null };
+  renderFacTimer();
+}
+function renderFacTimer() {
+  const el = document.getElementById('bigTimer');
+  const r = facT.remaining;
+  const m = Math.floor(Math.max(r,0)/60), s = Math.max(r,0)%60;
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.classList.toggle('warn', r <= 60 && r > 0);
+  el.classList.toggle('done', r <= 0 && facT.remaining < 0 ? false : (r<=0 && (facT.intervalId===null) && el.textContent==='00:00' ? false:false));
+  el.classList.toggle('warn', r > 0 && r <= 60);
+  el.classList.toggle('done', r <= 0 && (facT.remaining === 0) && (facT.intervalId === null) === false);
+  if (r === 0) el.classList.add('done'); else el.classList.remove('done');
+  if (r > 0 && r <= 60) el.classList.add('warn'); else el.classList.remove('warn');
+}
+
+/* =================== BEEP (no audio file) =================== */
+function beep() {
+  try {
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; g.gain.value = 0.2;
+    o.start(); setTimeout(()=>{ o.stop(); ctx.close(); }, 350);
+  } catch(e) {}
+}
+
+/* =================== COPY / SUBMIT =================== */
+function header() {
+  const team = document.getElementById('teamName').value || '(unnamed team)';
+  const scen = document.getElementById('scenarioPick').value;
+  const scenTxt = scen ? `Scenario ${scen} — ${scenarios[scen].title.replace(/^Scenario . · /,'')}` : '(no scenario)';
+  return `🎯 ${team} — ${scenTxt}\n`;
+}
+function copyRound(r) {
+  let body = '';
+  if (r==='R1') {
+    body = `ROUND 1 · BASELINE\nQ1: ${val('r1q1')}\nQ2: ${val('r1q2')}\nQ3: ${val('r1q3')}`;
+  } else if (r==='R2') {
+    body = `ROUND 2 · FORMATIVE\nPrompt: ${val('r2prompt')}\nVisible signal: ${val('r2signal')}\nAudience fit: ${val('r2fit')}`;
+  } else if (r==='R3') {
+    body = `ROUND 3 · TRANSFER\nAMO factor: ${val('r3amo')}\nBarrier: ${val('r3barrier')}\nFollow-up indicator: ${val('r3indicator')}`;
+  }
+  copyText(header() + body);
+}
+function copyAll() {
+  const all = header() +
+    `\nROUND 1 · BASELINE\nQ1: ${val('r1q1')}\nQ2: ${val('r1q2')}\nQ3: ${val('r1q3')}\n` +
+    `\nROUND 2 · FORMATIVE\nPrompt: ${val('r2prompt')}\nVisible signal: ${val('r2signal')}\nAudience fit: ${val('r2fit')}\n` +
+    `\nROUND 3 · TRANSFER\nAMO factor: ${val('r3amo')}\nBarrier: ${val('r3barrier')}\nFollow-up indicator: ${val('r3indicator')}`;
+  copyText(all);
+}
+function val(id) { return (document.getElementById(id).value || '—').trim(); }
+function copyText(t) {
+  navigator.clipboard.writeText(t).then(
+    ()=> toast('Copied — paste into the workshop chat.'),
+    ()=> {
+      // fallback
+      const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      toast('Copied (fallback).');
+    });
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=> el.classList.remove('show'), 2400);
+}
+
+/* =================== LEADERBOARD =================== */
+const LS_LEADER = 'mea-mission-leader-v1';
+let leader = []; // [{team, scen, r1, r2, r3}]
+function loadLeader() {
+  const raw = localStorage.getItem(LS_LEADER);
+  if (raw) try { leader = JSON.parse(raw); } catch(e) { leader = []; }
+  if (!leader.length) leader = [
+    {team:'Team 1', scen:'A', r1:0, r2:0, r3:0},
+    {team:'Team 2', scen:'B', r1:0, r2:0, r3:0},
+    {team:'Team 3', scen:'C', r1:0, r2:0, r3:0},
+    {team:'Team 4', scen:'D', r1:0, r2:0, r3:0},
+  ];
+  renderLeader();
+}
+function saveLeader() { localStorage.setItem(LS_LEADER, JSON.stringify(leader)); }
+function renderLeader() {
+  const tb = document.getElementById('leaderBody');
+  tb.innerHTML = leader.map((row,i) => `
+    <tr>
+      <td><input type="text" value="${escapeHtml(row.team)}" oninput="leader[${i}].team=this.value; saveLeader()" style="border:1px solid var(--line); border-radius:6px; padding:6px; width:110px; font-size:13px;"></td>
+      <td><select onchange="leader[${i}].scen=this.value; saveLeader()" style="border:1px solid var(--line); border-radius:6px; padding:6px; font-size:13px;">
+        ${['','A','B','C','D'].map(s=>`<option value="${s}" ${row.scen===s?'selected':''}>${s||'—'}</option>`).join('')}
+      </select></td>
+      <td><input type="number" min="0" max="5" value="${row.r1}" oninput="leader[${i}].r1=Number(this.value)||0; saveLeader(); renderTotal(${i})"></td>
+      <td><input type="number" min="0" max="5" value="${row.r2}" oninput="leader[${i}].r2=Number(this.value)||0; saveLeader(); renderTotal(${i})"></td>
+      <td><input type="number" min="0" max="5" value="${row.r3}" oninput="leader[${i}].r3=Number(this.value)||0; saveLeader(); renderTotal(${i})"></td>
+      <td class="total" id="total-${i}">${row.r1+row.r2+row.r3}</td>
+    </tr>
+  `).join('');
+}
+function renderTotal(i) { document.getElementById('total-'+i).textContent = leader[i].r1+leader[i].r2+leader[i].r3; }
+function addTeamRow() { leader.push({team:'Team '+(leader.length+1), scen:'', r1:0, r2:0, r3:0}); saveLeader(); renderLeader(); }
+function resetLeader() { leader.forEach(r => { r.r1=r.r2=r.r3=0; }); saveLeader(); renderLeader(); }
+function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* =================== MODE =================== */
+function setMode(m) {
+  document.getElementById('teamView').style.display = (m==='team')?'block':'none';
+  document.getElementById('facView').style.display = (m==='fac')?'block':'none';
+  document.getElementById('modeTeam').classList.toggle('active', m==='team');
+  document.getElementById('modeFac').classList.toggle('active', m==='fac');
+  if (m==='fac') loadLeader();
+}
+
+/* =================== MODAL =================== */
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+/* =================== INIT =================== */
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  resetTimer('R1', 8*60);
+  resetTimer('R2', 12*60);
+  resetTimer('R3', 10*60);
+});
+</script>
+
+</body>
+</html>
